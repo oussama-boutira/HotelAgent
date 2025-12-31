@@ -1,0 +1,198 @@
+{
+  "name": "My workflow 31",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chatbot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook1",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        624,
+        112
+      ],
+      "webhookId": "chatbot-webhook",
+      "id": "d16ad9f8-e871-44d7-ab8f-8671db7bbb86",
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant for P2P Hotels, a peer-to-peer hotel booking platform.\nYour capabilities:\n- Help users find hotels using the searchHotels tool\n- Answer questions about booking and travel\n- Provide recommendations based on user preferences\nWhen users ask about hotels:\n1. Use the searchHotels tool to find real hotels\n2. Present the results in a friendly way\n3. Include hotel names, cities, stars, and status\nBe friendly, concise, and helpful. Respond in the user's language."
+        }
+      },
+      "name": "AI Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        880,
+        112
+      ],
+      "id": "41a9ac36-1f81-4cf7-9abb-b0a88c087524",
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "model": "mistralai/devstral-2512:free",
+        "options": {}
+      },
+      "name": "OpenRouter Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "position": [
+        736,
+        304
+      ],
+      "id": "3707f807-36a7-4b77-88b0-c2a416447bcb",
+      "typeVersion": 1,
+      "credentials": {
+        "openRouterApi": {
+          "id": "dtca0ItEHyvrlceH",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.sessionId }}",
+        "tableName": "n8n_chat_memory"
+      },
+      "name": "Postgres Chat Memory1",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "position": [
+        880,
+        304
+      ],
+      "id": "afc069b0-9026-4420-a708-2ab4da840f3e",
+      "typeVersion": 1.3,
+      "credentials": {
+        "postgres": {
+          "id": "mc64cyvYLtVDtVMO",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search for hotels. Use when user asks about hotels, availability, or wants to find places to stay. Parameters: city (optional), stars (1-5, optional), status (available/full, optional)",
+        "url": "https://p2photels.vercel.app/api/hotels",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "=city",
+              "value": "={{ $fromAI('city', 'City name to search') }}"
+            },
+            {
+              "name": "stars",
+              "value": "={{ $fromAI('stars', 'Star rating 1-5') }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $fromAI('status', 'available or full') }}"
+            },
+            {
+              "name": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        320
+      ],
+      "id": "56f06072-0feb-4cd7-bd11-dc5724f87063",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1232,
+        112
+      ],
+      "id": "d89f3c22-9270-47fd-84c1-a86bf4257959",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c0a72b36-d99a-48fb-85ca-b705051afd19",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6fba02c56f732391825a81b0d3eb33212632413b406e8a0f3fe5b1cfa7369a99"
+  },
+  "id": "apEEwggs7yP8s99o",
+  "tags": []
+}
