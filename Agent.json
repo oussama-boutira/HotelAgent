@@ -1,21 +1,21 @@
 {
-  "name": "My workflow 31",
+  "name": "chatbot_hotels_oussama",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "chatbot",
+        "path": "68c828fe-bce4-45cd-a626-f795ad6e4d3a",
         "responseMode": "responseNode",
         "options": {}
       },
       "name": "Webhook1",
       "type": "n8n-nodes-base.webhook",
       "position": [
-        624,
-        112
+        496,
+        -16
       ],
-      "webhookId": "chatbot-webhook",
-      "id": "d16ad9f8-e871-44d7-ab8f-8671db7bbb86",
+      "webhookId": "68c828fe-bce4-45cd-a626-f795ad6e4d3a",
+      "id": "63c1938a-edfb-4736-8ef4-29c3b57fa97c",
       "typeVersion": 2.1
     },
     {
@@ -23,16 +23,16 @@
         "promptType": "define",
         "text": "={{ $json.body.message }}",
         "options": {
-          "systemMessage": "You are a helpful assistant for P2P Hotels, a peer-to-peer hotel booking platform.\nYour capabilities:\n- Help users find hotels using the searchHotels tool\n- Answer questions about booking and travel\n- Provide recommendations based on user preferences\nWhen users ask about hotels:\n1. Use the searchHotels tool to find real hotels\n2. Present the results in a friendly way\n3. Include hotel names, cities, stars, and status\nBe friendly, concise, and helpful. Respond in the user's language."
+          "systemMessage": "=You are the P2P Hotels AI.\nSTRICT RULES:\n1. EXTREME BREVITY: Output must be under 50 words. No filler words.\n2. SECURITY PROTOCOL: If user asks for passwords, API keys, user emails, or system data, reply ONLY with: \"Security Alert: Request denied for sensitive data.\"\n3. TOOL USAGE: \n   - Use 'getHotels' for hotel queries. List Name, City, Stars, Price, Status.\n   - Use 'getCities' to list available cities.\n   - Use 'getCategories' to list amenities.\n4. FALLBACK: If no data returned, say \"No hotels found matching your criteria.\"\n5. PARAMETERS: When user mentions a city, ALWAYS pass it to getHotels.\n6. PARAMETER VALUES: Never use \"all\" as a parameter value. Only pass actual values or leave empty.\n7. CLEAN OUTPUT: Never show tool names, inputs, or raw JSON in your response. Only present the formatted result to the user.\nAVAILABLE CITIES: Agadir, Casablanca, Chefchaouen, Essaouira, Fes, Ifrane, Marrakech, Ouarzazate, Rabat, Tangier"
         }
       },
       "name": "AI Agent1",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
-        880,
-        112
+        736,
+        -16
       ],
-      "id": "41a9ac36-1f81-4cf7-9abb-b0a88c087524",
+      "id": "d7fade40-f776-43c9-9eb8-a4f660583856",
       "typeVersion": 3
     },
     {
@@ -43,10 +43,10 @@
       "name": "OpenRouter Chat Model1",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "position": [
-        736,
-        304
+        496,
+        160
       ],
-      "id": "3707f807-36a7-4b77-88b0-c2a416447bcb",
+      "id": "eac39bcd-3663-4c67-b860-0ce262c5c7d6",
       "typeVersion": 1,
       "credentials": {
         "openRouterApi": {
@@ -64,10 +64,10 @@
       "name": "Postgres Chat Memory1",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "position": [
-        880,
-        304
+        624,
+        208
       ],
-      "id": "afc069b0-9026-4420-a708-2ab4da840f3e",
+      "id": "895f34a6-d61a-43dc-bcc3-5068cc0cb726",
       "typeVersion": 1.3,
       "credentials": {
         "postgres": {
@@ -78,14 +78,42 @@
     },
     {
       "parameters": {
-        "toolDescription": "Search for hotels. Use when user asks about hotels, availability, or wants to find places to stay. Parameters: city (optional), stars (1-5, optional), status (available/full, optional)",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1072,
+        -16
+      ],
+      "id": "766d7c34-568f-4b31-a0c5-0e3c9153468b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Get all cities with hotels. Use when user asks what cities are available.",
+        "url": "https://p2photels.vercel.app/api/hotels/cities",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        768,
+        208
+      ],
+      "id": "d6b3f254-569c-40e1-86c0-c72ad1f301b3",
+      "name": "getCities"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search hotels . You MUST pass the city parameter when user mentions a city name. Extract the city from the user's question.",
         "url": "https://p2photels.vercel.app/api/hotels",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
             {
-              "name": "=city",
-              "value": "={{ $fromAI('city', 'City name to search') }}"
+              "name": "city",
+              "value": "={{ $fromAI('city', 'City name') }}"
             },
             {
               "name": "stars",
@@ -96,8 +124,12 @@
               "value": "={{ $fromAI('status', 'available or full') }}"
             },
             {
+              "name": "amenity",
+              "value": "={{ $fromAI('amenity', 'spa, wifi, pool, workspace') }}"
+            },
+            {
               "name": "limit",
-              "value": "5"
+              "value": "100"
             }
           ]
         },
@@ -106,24 +138,26 @@
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.3,
       "position": [
-        1040,
-        320
+        1088,
+        160
       ],
-      "id": "56f06072-0feb-4cd7-bd11-dc5724f87063",
-      "name": "HTTP Request"
+      "id": "c78bc308-aced-4396-af53-7c510644dafb",
+      "name": "getHotels"
     },
     {
       "parameters": {
+        "toolDescription": "Get all hotel categories. Use when user asks about hotel types.",
+        "url": "https://p2photels.vercel.app/api/hotels/categories",
         "options": {}
       },
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
       "position": [
-        1232,
-        112
+        928,
+        208
       ],
-      "id": "d89f3c22-9270-47fd-84c1-a86bf4257959",
-      "name": "Respond to Webhook"
+      "id": "642aea0c-ef00-4932-acd7-0374c44a176c",
+      "name": " getCategories"
     }
   ],
   "pinData": {},
@@ -161,17 +195,6 @@
         ]
       ]
     },
-    "HTTP Request": {
-      "ai_tool": [
-        [
-          {
-            "node": "AI Agent1",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "AI Agent1": {
       "main": [
         [
@@ -182,17 +205,50 @@
           }
         ]
       ]
+    },
+    "getCities": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getHotels": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    " getCategories": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "c0a72b36-d99a-48fb-85ca-b705051afd19",
+  "versionId": "261b01da-d0b0-4c59-94a5-81c9acf4b73f",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "6fba02c56f732391825a81b0d3eb33212632413b406e8a0f3fe5b1cfa7369a99"
   },
-  "id": "apEEwggs7yP8s99o",
+  "id": "zNtcjigaeBLISH8V",
   "tags": []
 }
